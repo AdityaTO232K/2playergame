@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speed Racer Math Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════════════════════════════════════════════
+     CSS CUSTOM PROPERTIES — Central design token system
+     ═══════════════════════════════════════════════════════════ */
+  :root {
+    --bg-primary: #0f0f1a;
+    --bg-secondary: #1a1a2e;
+    --bg-tertiary: #16213e;
+    --p1-color: #00f2fe;
+    --p1-glow: 0 0 20px rgba(0, 242, 254, 0.5), 0 0 40px rgba(0, 242, 254, 0.2);
+    --p1-glow-intense: 0 0 30px rgba(0, 242, 254, 0.8), 0 0 60px rgba(0, 242, 254, 0.4), 0 0 100px rgba(0, 242, 254, 0.2);
+    --p2-color: #4facfe;
+    --p2-glow: 0 0 20px rgba(79, 172, 254, 0.5), 0 0 40px rgba(79, 172, 254, 0.2);
+    --p2-glow-intense: 0 0 30px rgba(79, 172, 254, 0.8), 0 0 60px rgba(79, 172, 254, 0.4), 0 0 100px rgba(79, 172, 254, 0.2);
+    --success: #00ff88;
+    --danger: #ff3366;
+    --warning: #ffaa00;
+    --text-primary: #e0e0ff;
+    --text-dim: #8888aa;
+    --glass-bg: rgba(255, 255, 255, 0.04);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-blur: blur(16px);
+    --radius: 16px;
+    --transition-fast: 0.15s ease;
+    --transition-med: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    --font-heading: 'Orbitron', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     RESET & BASE
+     ═══════════════════════════════════════════════════════════ */
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-weight: 500;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      linear-gradient(rgba(0, 242, 254, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79, 172, 254, 0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridScroll 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes gridScroll {
+    to { background-position: 60px 60px; }
+  }
+
+  /* Ambient glow orbs */
+  body::after {
+    content: '';
+    position: fixed;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 242, 254, 0.06) 0%, transparent 70%);
+    top: -150px;
+    left: -150px;
+    pointer-events: none;
+    z-index: 0;
+    animation: orbFloat 8s ease-in-out infinite alternate;
+  }
+
+  @keyframes orbFloat {
+    to { transform: translate(80px, 60px) scale(1.2); }
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     TITLE BAR
+     ═══════════════════════════════════════════════════════════ */
+  #title-bar {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 14px 20px 10px;
+    background: linear-gradient(180deg, rgba(15, 15, 26, 0.95) 0%, transparent 100%);
+    flex-shrink: 0;
+  }
+
+  #title-bar h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(1.1rem, 3vw, 1.6rem);
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    background: linear-gradient(90deg, var(--p1-color), #a78bfa, var(--p2-color));
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: titleShimmer 4s ease-in-out infinite;
+    text-shadow: none;
+    filter: drop-shadow(0 0 20px rgba(0, 242, 254, 0.3));
+  }
+
+  @keyframes titleShimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 200% 50%; }
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     MAIN GAME LAYOUT — 3-column flex
+     ═══════════════════════════════════════════════════════════ */
+  #game-area {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    gap: 16px;
+    padding: 0 16px 10px;
+    min-height: 0;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     GLASSMORPHISM PANEL (shared)
+     ═══════════════════════════════════════════════════════════ */
+  .glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    transition: box-shadow var(--transition-med), border-color var(--transition-med), transform var(--transition-med);
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     PLAYER PANELS
+     ═══════════════════════════════════════════════════════════ */
+  .player-panel {
+    flex: 0 0 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Decorative top accent line */
+  .player-panel::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 10%;
+    width: 80%;
+    height: 2px;
+    border-radius: 2px;
+  }
+
+  #player1-panel::before { background: linear-gradient(90deg, transparent, var(--p1-color), transparent); }
+  #player2-panel::before { background: linear-gradient(90deg, transparent, var(--p2-color), transparent); }
+
+  /* Buzz flash overlay */
+  .player-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    pointer-events: none;
+  }
+
+  #player1-panel::after { background: radial-gradient(circle at center, rgba(0, 242, 254, 0.15), transparent 70%); }
+  #player2-panel::after { background: radial-gradient(circle at center, rgba(79, 172, 254, 0.15), transparent 70%); }
+
+  .player-panel.buzzed::after { opacity: 1; }
+
+  #player1-panel.buzzed {
+    border-color: var(--p1-color);
+    box-shadow: var(--p1-glow-intense);
+    transform: scale(1.02);
+  }
+  #player2-panel.buzzed {
+    border-color: var(--p2-color);
+    box-shadow: var(--p2-glow-intense);
+    transform: scale(1.02);
+  }
+
+  .player-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    position: relative;
+  }
+
+  #player1-panel .player-avatar {
+    background: rgba(0, 242, 254, 0.1);
+    border: 2px solid rgba(0, 242, 254, 0.3);
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.15);
+  }
+  #player2-panel .player-avatar {
+    background: rgba(79, 172, 254, 0.1);
+    border: 2px solid rgba(79, 172, 254, 0.3);
+    box-shadow: 0 0 20px rgba(79, 172, 254, 0.15);
+  }
+
+  .player-name {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  #player1-panel .player-name { color: var(--p1-color); }
+  #player2-panel .player-name { color: var(--p2-color); }
+
+  .player-score-container {
+    text-align: center;
+  }
+
+  .player-score-label {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .player-score {
+    font-family: var(--font-heading);
+    font-size: 2.8rem;
+    font-weight: 900;
+    line-height: 1;
+    transition: transform var(--transition-fast), color var(--transition-fast);
+  }
+
+  #player1-panel .player-score { color: var(--p1-color); text-shadow: var(--p1-glow); }
+  #player2-panel .player-score { color: var(--p2-color); text-shadow: var(--p2-glow); }
+
+  .player-score.score-up {
+    animation: scoreUp 0.5s ease;
+  }
+  .player-score.score-down {
+    animation: scoreDown 0.5s ease;
+  }
+
+  @keyframes scoreUp {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.5); color: var(--success); }
+    100% { transform: scale(1); }
+  }
+  @keyframes scoreDown {
+    0% { transform: scale(1); }
+    30% { transform: scale(0.7); color: var(--danger); }
+    100% { transform: scale(1); }
+  }
+
+  .buzzer-key {
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-family: var(--font-heading);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid;
+    position: relative;
+  }
+
+  #player1-panel .buzzer-key {
+    color: var(--p1-color);
+    border-color: rgba(0, 242, 254, 0.3);
+    background: rgba(0, 242, 254, 0.05);
+  }
+  #player2-panel .buzzer-key {
+    color: var(--p2-color);
+    border-color: rgba(79, 172, 254, 0.3);
+    background: rgba(79, 172, 254, 0.05);
+  }
+
+  .buzzer-key .key-icon {
+    display: inline-block;
+    padding: 2px 8px;
+    background: rgba(255,255,255, 0.08);
+    border-radius: 4px;
+    margin-left: 4px;
+    font-size: 0.7rem;
+  }
+
+  /* Correct / Wrong flash on panels */
+  .player-panel.correct-flash {
+    animation: correctFlash 0.6s ease;
+  }
+  .player-panel.wrong-flash {
+    animation: wrongFlash 0.6s ease;
+  }
+
+  @keyframes correctFlash {
+    0%, 100% { background: var(--glass-bg); }
+    30% { background: rgba(0, 255, 136, 0.15); border-color: var(--success); }
+  }
+  @keyframes wrongFlash {
+    0%, 100% { background: var(--glass-bg); }
+    30% { background: rgba(255, 51, 102, 0.15); border-color: var(--danger); }
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     CENTER STAGE — Question & Timer
+     ═══════════════════════════════════════════════════════════ */
+  #center-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 20px;
+    min-width: 0;
+  }
+
+  /* Timer ring */
+  #timer-container {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+  }
+
+  #timer-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  #timer-track {
+    fill: none;
+    stroke: rgba(255,255,255,0.05);
+    stroke-width: 6;
+  }
+
+  #timer-progress {
+    fill: none;
+    stroke: var(--p1-color);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 264;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.1s linear, stroke var(--transition-fast);
+    filter: drop-shadow(0 0 6px rgba(0, 242, 254, 0.5));
+  }
+
+  #timer-progress.warning { stroke: var(--warning); filter: drop-shadow(0 0 6px rgba(255, 170, 0, 0.5)); }
+  #timer-progress.danger { stroke: var(--danger); filter: drop-shadow(0 0 6px rgba(255, 51, 102, 0.5)); animation: timerPulse 0.5s ease-in-out infinite; }
+
+  @keyframes timerPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  #timer-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--text-primary);
+  }
+
+  /* Question display */
+  #question-box {
+    width: 100%;
+    max-width: 440px;
+    padding: 28px 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #question-label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-family: var(--font-heading);
+  }
+
+  #question-text {
+    font-family: var(--font-heading);
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(255,255,255,0.15);
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform var(--transition-med), opacity var(--transition-med);
+  }
+
+  #question-text.question-enter {
+    animation: questionEnter 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes questionEnter {
+    from { transform: scale(0.5) translateY(20px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  /* Answer input area */
+  #answer-area {
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity var(--transition-med), transform var(--transition-med);
+    pointer-events: none;
+  }
+
+  #answer-area.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  #answer-label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-family: var(--font-heading);
+  }
+
+  #answer-input {
+    width: 180px;
+    padding: 10px 16px;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    background: rgba(0,0,0,0.4);
+    color: #fff;
+    font-family: var(--font-heading);
+    font-size: 1.8rem;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    -moz-appearance: textfield;
+  }
+
+  #answer-input::-webkit-outer-spin-button,
+  #answer-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  #answer-input:focus {
+    border-color: var(--p1-color);
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.2);
+  }
+
+  #answer-input.p2-active:focus {
+    border-color: var(--p2-color);
+    box-shadow: 0 0 20px rgba(79, 172, 254, 0.2);
+  }
+
+  #submit-btn {
+    padding: 8px 28px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--p1-color), var(--p2-color));
+    color: var(--bg-primary);
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  #submit-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+  }
+
+  /* Answer timer bar */
+  #answer-timer-bar {
+    width: 180px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+
+  #answer-timer-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--success), var(--warning));
+    transform-origin: left;
+    transition: transform 0.1s linear;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     STATUS BAR
+     ═══════════════════════════════════════════════════════════ */
+  #status-bar {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 10px 20px 14px;
+    flex-shrink: 0;
+  }
+
+  #status-message {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+    min-height: 1.4em;
+    transition: color var(--transition-fast);
+  }
+
+  #status-message.highlight {
+    color: var(--text-primary);
+    animation: statusPop 0.3s ease;
+  }
+
+  @keyframes statusPop {
+    0% { transform: scale(0.95); opacity: 0.5; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  #round-info {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 0.15em;
+    font-family: var(--font-heading);
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     OVERLAYS (Start & Victory)
+     ═══════════════════════════════════════════════════════════ */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 15, 26, 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 1;
+    transition: opacity var(--transition-slow);
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .overlay-content {
+    text-align: center;
+    max-width: 480px;
+    padding: 40px 32px;
+    border-radius: 24px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    animation: overlayIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes overlayIn {
+    from { transform: scale(0.8) translateY(30px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .overlay-title {
+    font-family: var(--font-heading);
+    font-size: 1.6rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    margin-bottom: 16px;
+    background: linear-gradient(90deg, var(--p1-color), var(--p2-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .overlay-text {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+
+  .overlay-text .key-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    font-weight: 700;
+    margin: 0 2px;
+  }
+
+  .key-badge.p1-badge {
+    background: rgba(0, 242, 254, 0.12);
+    color: var(--p1-color);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+  }
+
+  .key-badge.p2-badge {
+    background: rgba(79, 172, 254, 0.12);
+    color: var(--p2-color);
+    border: 1px solid rgba(79, 172, 254, 0.3);
+  }
+
+  .instructions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+    text-align: left;
+  }
+
+  .instruction-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .instruction-item .emoji {
+    font-size: 1.1rem;
+    margin-right: 6px;
+  }
+
+  .overlay-btn {
+    padding: 14px 40px;
+    border: none;
+    border-radius: 14px;
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .overlay-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+  }
+
+  .overlay-btn:hover::before { opacity: 1; }
+
+  #start-btn {
+    background: linear-gradient(135deg, var(--p1-color), var(--p2-color));
+    color: var(--bg-primary);
+    box-shadow: 0 4px 30px rgba(0, 242, 254, 0.3);
+  }
+
+  #start-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 8px 40px rgba(0, 242, 254, 0.5);
+  }
+
+  #close-btn {
+    background: linear-gradient(135deg, #a78bfa, #ec4899);
+    color: #fff;
+    box-shadow: 0 4px 30px rgba(167, 139, 250, 0.3);
+  }
+
+  #close-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 8px 40px rgba(167, 139, 250, 0.5);
+  }
+
+  /* Victory specifics */
+  #victory-overlay .overlay-content {
+    position: relative;
+  }
+
+  #winner-name {
+    font-family: var(--font-heading);
+    font-size: 2.2rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+    animation: winnerGlow 1.5s ease-in-out infinite alternate;
+  }
+
+  #winner-name.p1-winner {
+    color: var(--p1-color);
+    text-shadow: var(--p1-glow-intense);
+  }
+
+  #winner-name.p2-winner {
+    color: var(--p2-color);
+    text-shadow: var(--p2-glow-intense);
+  }
+
+  @keyframes winnerGlow {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.4); }
+  }
+
+  #final-score {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  #win-record {
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+    margin-bottom: 24px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    display: inline-block;
+  }
+
+  .trophy-emoji {
+    font-size: 3rem;
+    margin-bottom: 12px;
+    display: block;
+    animation: trophyBounce 0.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes trophyBounce {
+    from { transform: translateY(0) rotate(-5deg); }
+    to { transform: translateY(-8px) rotate(5deg); }
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     CONFETTI CANVAS
+     ═══════════════════════════════════════════════════════════ */
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    pointer-events: none;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     RESPONSIVE — smaller screens
+     ═══════════════════════════════════════════════════════════ */
+  @media (max-width: 700px) {
+    .player-panel {
+      flex: 0 0 120px;
+      padding: 14px 8px;
+    }
+    .player-avatar { width: 40px; height: 40px; font-size: 1.2rem; }
+    .player-score { font-size: 2rem; }
+    .player-name { font-size: 0.7rem; }
+    .buzzer-key { font-size: 0.55rem; padding: 4px 8px; }
+    #question-text { font-size: 1.8rem; }
+    .instructions-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════
+     TITLE BAR
+     ════════════════════════════════════════════════════════════ -->
+<header id="title-bar">
+  <h1>⚡ SPEED RACER MATH QUIZ ⚡</h1>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════
+     MAIN GAME AREA: Player 1 | Center Stage | Player 2
+     ════════════════════════════════════════════════════════════ -->
+<main id="game-area">
+
+  <!-- Player 1 Panel -->
+  <section id="player1-panel" class="glass-panel player-panel" aria-label="Player 1">
+    <div class="player-avatar">🏎️</div>
+    <div class="player-name">Player 1</div>
+    <div class="player-score-container">
+      <div class="player-score-label">Score</div>
+      <div id="p1-score" class="player-score">0</div>
+    </div>
+    <div class="buzzer-key">Buzz <span class="key-icon">SPACE</span></div>
+  </section>
+
+  <!-- Center Stage -->
+  <section id="center-stage">
+
+    <!-- Circular countdown timer -->
+    <div id="timer-container">
+      <svg id="timer-svg" viewBox="0 0 100 100">
+        <circle id="timer-track" cx="50" cy="50" r="42" />
+        <circle id="timer-progress" cx="50" cy="50" r="42" />
+      </svg>
+      <div id="timer-text">10</div>
+    </div>
+
+    <!-- Question display -->
+    <div id="question-box" class="glass-panel">
+      <div id="question-label">Solve</div>
+      <div id="question-text">—</div>
+    </div>
+
+    <!-- Answer input (hidden until a player buzzes) -->
+    <div id="answer-area">
+      <div id="answer-label">Your Answer</div>
+      <input type="number" id="answer-input" autocomplete="off" placeholder="?" />
+      <div id="answer-timer-bar"><div id="answer-timer-fill"></div></div>
+      <button id="submit-btn">Submit ↵</button>
+    </div>
+  </section>
+
+  <!-- Player 2 Panel -->
+  <section id="player2-panel" class="glass-panel player-panel" aria-label="Player 2">
+    <div class="player-avatar">🏁</div>
+    <div class="player-name">Player 2</div>
+    <div class="player-score-container">
+      <div class="player-score-label">Score</div>
+      <div id="p2-score" class="player-score">0</div>
+    </div>
+    <div class="buzzer-key">Buzz <span class="key-icon">ENTER</span></div>
+  </section>
+
+</main>
+
+<!-- ════════════════════════════════════════════════════════════
+     STATUS BAR
+     ════════════════════════════════════════════════════════════ -->
+<footer id="status-bar">
+  <div id="status-message">Waiting for players…</div>
+  <div id="round-info"></div>
+</footer>
+
+<!-- ════════════════════════════════════════════════════════════
+     START OVERLAY
+     ════════════════════════════════════════════════════════════ -->
+<div id="start-overlay" class="overlay">
+  <div class="overlay-content">
+    <div class="overlay-title">⚡ Speed Racer Math Quiz</div>
+    <p class="overlay-text">
+      Race to solve math problems! First to <strong style="color:#fff;">5 points</strong> wins.
+    </p>
+    <div class="instructions-grid">
+      <div class="instruction-item">
+        <span class="emoji">🏎️</span> <strong style="color:var(--p1-color);">P1</strong> buzzes with
+        <span class="key-badge p1-badge">SPACE</span>
+      </div>
+      <div class="instruction-item">
+        <span class="emoji">🏁</span> <strong style="color:var(--p2-color);">P2</strong> buzzes with
+        <span class="key-badge p2-badge">ENTER</span>
+      </div>
+      <div class="instruction-item">
+        <span class="emoji">✅</span> Correct answer: <strong style="color:var(--success);">+1 pt</strong>
+      </div>
+      <div class="instruction-item">
+        <span class="emoji">❌</span> Wrong answer: <strong style="color:var(--danger);">−1 pt</strong>
+      </div>
+      <div class="instruction-item">
+        <span class="emoji">⏱️</span> 10 s to buzz, then 3 s to answer
+      </div>
+      <div class="instruction-item">
+        <span class="emoji">🏆</span> First to 5 points <strong style="color:#fff;">wins!</strong>
+      </div>
+    </div>
+    <button id="start-btn" class="overlay-btn">Start Game</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     VICTORY OVERLAY (hidden by default)
+     ════════════════════════════════════════════════════════════ -->
+<div id="victory-overlay" class="overlay hidden">
+  <div class="overlay-content">
+    <span class="trophy-emoji">🏆</span>
+    <div class="overlay-title">VICTORY!</div>
+    <div id="winner-name">—</div>
+    <div id="final-score">—</div>
+    <div id="win-record">—</div>
+    <button id="close-btn" class="overlay-btn">Close Game</button>
+  </div>
+</div>
+
+<!-- Confetti canvas -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- ════════════════════════════════════════════════════════════
+     GAME LOGIC (IIFE)
+     ════════════════════════════════════════════════════════════ -->
+<script>
+(function SpeedRacerMathQuiz() {
+  'use strict';
+
+  /* ─────────────────────────────────────────────────────────
+     DOM ELEMENT CACHE
+     ───────────────────────────────────────────────────────── */
+  const DOM = {
+    p1Panel:          document.getElementById('player1-panel'),
+    p2Panel:          document.getElementById('player2-panel'),
+    p1Score:          document.getElementById('p1-score'),
+    p2Score:          document.getElementById('p2-score'),
+    timerText:        document.getElementById('timer-text'),
+    timerProgress:    document.getElementById('timer-progress'),
+    questionText:     document.getElementById('question-text'),
+    questionLabel:    document.getElementById('question-label'),
+    answerArea:       document.getElementById('answer-area'),
+    answerInput:      document.getElementById('answer-input'),
+    answerLabel:      document.getElementById('answer-label'),
+    answerTimerFill:  document.getElementById('answer-timer-fill'),
+    submitBtn:        document.getElementById('submit-btn'),
+    statusMessage:    document.getElementById('status-message'),
+    roundInfo:        document.getElementById('round-info'),
+    startOverlay:     document.getElementById('start-overlay'),
+    startBtn:         document.getElementById('start-btn'),
+    victoryOverlay:   document.getElementById('victory-overlay'),
+    winnerName:       document.getElementById('winner-name'),
+    finalScore:       document.getElementById('final-score'),
+    winRecord:        document.getElementById('win-record'),
+    closeBtn:         document.getElementById('close-btn'),
+    confettiCanvas:   document.getElementById('confetti-canvas'),
+  };
+
+  /* ─────────────────────────────────────────────────────────
+     CONSTANTS
+     ───────────────────────────────────────────────────────── */
+  const WINNING_SCORE   = 5;       // Points required to win
+  const QUESTION_TIME   = 10;      // Seconds to buzz
+  const ANSWER_TIME     = 3;       // Seconds to answer after buzzing
+  const TIMER_CIRCUMF   = 2 * Math.PI * 42; // ~264 for the SVG circle
+  const TICK_RATE       = 50;      // Timer update interval (ms)
+
+  /* ─────────────────────────────────────────────────────────
+     GAME STATE — single source of truth
+     ───────────────────────────────────────────────────────── */
+  const state = {
+    scores:        [0, 0],          // [P1, P2]
+    currentAnswer: 0,               // Correct answer for current question
+    buzzedPlayer:  null,            // 1 or 2, null if nobody buzzed
+    phase:         'idle',          // 'idle' | 'question' | 'answering' | 'feedback' | 'ended'
+    questionTimer: null,            // Interval ID for question countdown
+    answerTimer:   null,            // Interval ID for answer countdown
+    timeLeft:      QUESTION_TIME,   // Remaining time for current phase
+    answerTimeLeft: ANSWER_TIME,    // Remaining time to answer
+    questionCount: 0,               // Total questions shown this game
+    feedbackTimeout: null,          // Timeout for post-answer delay
+  };
+
+  /* ─────────────────────────────────────────────────────────
+     UTILITY HELPERS
+     ───────────────────────────────────────────────────────── */
+
+  /** Returns a random integer between min and max (inclusive). */
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  /** Sets the status message with optional highlight animation. */
+  function setStatus(text, highlight = false) {
+    DOM.statusMessage.textContent = text;
+    DOM.statusMessage.classList.toggle('highlight', highlight);
+  }
+
+  /** Updates the round counter below the status bar. */
+  function updateRoundInfo() {
+    DOM.roundInfo.textContent = `QUESTION ${state.questionCount}  ·  FIRST TO ${WINNING_SCORE}`;
+  }
+
+  /** Plays a CSS animation class on an element, removing it after it finishes. */
+  function flashClass(el, cls, duration = 600) {
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), duration);
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     QUESTION GENERATOR
+     Generates random arithmetic: +, −, × with appropriate ranges.
+     ───────────────────────────────────────────────────────── */
+  function generateQuestion() {
+    const ops = ['+', '−', '×'];
+    const op  = ops[randInt(0, 2)];
+    let a, b, answer, display;
+
+    switch (op) {
+      case '+':
+        a = randInt(1, 99);
+        b = randInt(1, 99);
+        answer  = a + b;
+        display = `${a} + ${b}`;
+        break;
+
+      case '−':
+        // Ensure a >= b so result is non-negative
+        a = randInt(1, 99);
+        b = randInt(1, 99);
+        if (b > a) [a, b] = [b, a];
+        answer  = a - b;
+        display = `${a} − ${b}`;
+        break;
+
+      case '×':
+        a = randInt(2, 12);
+        b = randInt(2, 12);
+        answer  = a * b;
+        display = `${a} × ${b}`;
+        break;
+    }
+
+    return { display, answer };
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     SCORE RENDERING
+     ───────────────────────────────────────────────────────── */
+  function renderScores() {
+    DOM.p1Score.textContent = state.scores[0];
+    DOM.p2Score.textContent = state.scores[1];
+  }
+
+  /** Animates a score change (bounce up or down). */
+  function animateScore(player, gained) {
+    const el = player === 1 ? DOM.p1Score : DOM.p2Score;
+    flashClass(el, gained ? 'score-up' : 'score-down', 500);
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     TIMER RENDERING — circular SVG ring
+     ───────────────────────────────────────────────────────── */
+
+  /** Updates the circular timer visual.
+   * @param {number} fraction — 0 (empty) to 1 (full) */
+  function renderTimer(fraction) {
+    const offset = TIMER_CIRCUMF * (1 - fraction);
+    DOM.timerProgress.style.strokeDashoffset = offset;
+    DOM.timerText.textContent = Math.ceil(state.timeLeft);
+
+    // Color stages
+    DOM.timerProgress.classList.remove('warning', 'danger');
+    if (fraction <= 0.3) {
+      DOM.timerProgress.classList.add('danger');
+    } else if (fraction <= 0.5) {
+      DOM.timerProgress.classList.add('warning');
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     START TIMER — 10-second question countdown
+     ───────────────────────────────────────────────────────── */
+  function startTimer() {
+    state.timeLeft = QUESTION_TIME;
+    renderTimer(1);
+
+    state.questionTimer = setInterval(() => {
+      state.timeLeft -= TICK_RATE / 1000;
+
+      if (state.timeLeft <= 0) {
+        // Time's up — nobody buzzed
+        state.timeLeft = 0;
+        clearInterval(state.questionTimer);
+        state.questionTimer = null;
+        renderTimer(0);
+        handleTimeUp();
+      } else {
+        renderTimer(state.timeLeft / QUESTION_TIME);
+      }
+    }, TICK_RATE);
+  }
+
+  /** Called when no one buzzes in time. */
+  function handleTimeUp() {
+    state.phase = 'feedback';
+    setStatus(`⏱️ Time's up! The answer was ${state.currentAnswer}`, true);
+
+    // Brief pause then next question
+    state.feedbackTimeout = setTimeout(() => {
+      nextQuestion();
+    }, 2000);
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     ANSWER TIMER — 3-second countdown after buzzing
+     ───────────────────────────────────────────────────────── */
+  function startAnswerTimer() {
+    state.answerTimeLeft = ANSWER_TIME;
+    DOM.answerTimerFill.style.transform = 'scaleX(1)';
+
+    state.answerTimer = setInterval(() => {
+      state.answerTimeLeft -= TICK_RATE / 1000;
+
+      if (state.answerTimeLeft <= 0) {
+        // Ran out of answer time — treat as wrong
+        state.answerTimeLeft = 0;
+        clearInterval(state.answerTimer);
+        state.answerTimer = null;
+        DOM.answerTimerFill.style.transform = 'scaleX(0)';
+        checkAnswer(true); // forced timeout
+      } else {
+        DOM.answerTimerFill.style.transform = `scaleX(${state.answerTimeLeft / ANSWER_TIME})`;
+      }
+    }, TICK_RATE);
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     HANDLE BUZZ — locks in a player
+     ───────────────────────────────────────────────────────── */
+  function handleBuzz(player) {
+    // Only allow buzzing during the question phase
+    if (state.phase !== 'question') return;
+
+    // Lock this player in
+    state.buzzedPlayer = player;
+    state.phase = 'answering';
+
+    // Stop the question timer
+    clearInterval(state.questionTimer);
+    state.questionTimer = null;
+
+    // Visual feedback — highlight the buzzed panel
+    const panel = player === 1 ? DOM.p1Panel : DOM.p2Panel;
+    const other = player === 1 ? DOM.p2Panel : DOM.p1Panel;
+    panel.classList.add('buzzed');
+    other.classList.remove('buzzed');
+
+    // Show answer input
+    DOM.answerArea.classList.add('visible');
+    DOM.answerInput.value = '';
+    DOM.answerInput.classList.toggle('p2-active', player === 2);
+    DOM.answerLabel.textContent = `Player ${player} — Type Your Answer`;
+    DOM.answerInput.focus();
+
+    setStatus(`🔔 Player ${player} buzzed! Answer now!`, true);
+
+    // Start the 3-second answer countdown
+    startAnswerTimer();
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     CHECK ANSWER — validates the submitted answer
+     @param {boolean} timedOut — true if answer timer expired
+     ───────────────────────────────────────────────────────── */
+  function checkAnswer(timedOut = false) {
+    // Stop answer timer if still running
+    if (state.answerTimer) {
+      clearInterval(state.answerTimer);
+      state.answerTimer = null;
+    }
+
+    state.phase = 'feedback';
+    const player = state.buzzedPlayer;
+    const panel  = player === 1 ? DOM.p1Panel : DOM.p2Panel;
+    const idx    = player - 1;
+
+    // Parse the answer
+    const userAnswer = parseInt(DOM.answerInput.value, 10);
+    const isCorrect  = !timedOut && userAnswer === state.currentAnswer;
+
+    // Hide answer area
+    DOM.answerArea.classList.remove('visible');
+
+    if (isCorrect) {
+      // ✅ CORRECT
+      state.scores[idx] += 1;
+      renderScores();
+      animateScore(player, true);
+      flashClass(panel, 'correct-flash', 600);
+      setStatus(`✅ Correct! Player ${player} scores! (+1)`, true);
+    } else {
+      // ❌ WRONG or timed out
+      state.scores[idx] = Math.max(0, state.scores[idx] - 1);
+      renderScores();
+      animateScore(player, false);
+      flashClass(panel, 'wrong-flash', 600);
+
+      if (timedOut) {
+        setStatus(`⏱️ Too slow! Answer was ${state.currentAnswer}. Player ${player} −1`, true);
+      } else {
+        setStatus(`❌ Wrong! Answer was ${state.currentAnswer}. Player ${player} −1`, true);
+      }
+    }
+
+    // Clear buzzed state
+    panel.classList.remove('buzzed');
+    state.buzzedPlayer = null;
+
+    // Check for win condition
+    if (state.scores[idx] >= WINNING_SCORE) {
+      state.feedbackTimeout = setTimeout(() => endGame(player), 1200);
+    } else {
+      // Next question after brief delay
+      state.feedbackTimeout = setTimeout(() => nextQuestion(), 1800);
+    }
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     NEXT QUESTION — generates and displays a new problem
+     ───────────────────────────────────────────────────────── */
+  function nextQuestion() {
+    state.phase = 'question';
+    state.questionCount++;
+    updateRoundInfo();
+
+    const q = generateQuestion();
+    state.currentAnswer = q.answer;
+
+    // Animate question text appearance
+    DOM.questionText.textContent = q.display;
+    DOM.questionText.classList.remove('question-enter');
+    // Force reflow so animation replays
+    void DOM.questionText.offsetWidth;
+    DOM.questionText.classList.add('question-enter');
+
+    DOM.questionLabel.textContent = `Question ${state.questionCount}`;
+
+    setStatus('🔔 Buzz in to answer!', false);
+
+    // Start the 10-second countdown
+    startTimer();
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     END GAME — declares winner, saves to localStorage
+     ───────────────────────────────────────────────────────── */
+  function endGame(winnerPlayer) {
+    state.phase = 'ended';
+
+    // Clean up any running timers
+    if (state.questionTimer) { clearInterval(state.questionTimer); state.questionTimer = null; }
+    if (state.answerTimer)   { clearInterval(state.answerTimer);   state.answerTimer = null; }
+    if (state.feedbackTimeout) { clearTimeout(state.feedbackTimeout); state.feedbackTimeout = null; }
+
+    // Save win to localStorage
+    const winKey = winnerPlayer === 1 ? 'p1Wins' : 'p2Wins';
+    const currentWins = parseInt(localStorage.getItem(winKey) || '0', 10);
+    localStorage.setItem(winKey, currentWins + 1);
+
+    // Read both totals
+    const p1Total = parseInt(localStorage.getItem('p1Wins') || '0', 10);
+    const p2Total = parseInt(localStorage.getItem('p2Wins') || '0', 10);
+
+    // Populate victory overlay
+    DOM.winnerName.textContent = `Player ${winnerPlayer}`;
+    DOM.winnerName.className   = winnerPlayer === 1 ? 'p1-winner' : 'p2-winner';
+    DOM.finalScore.textContent = `Final Score: ${state.scores[0]} – ${state.scores[1]}`;
+    DOM.winRecord.textContent  = `ALL-TIME WINS  ·  P1: ${p1Total}  ·  P2: ${p2Total}`;
+
+    // Show victory overlay
+    DOM.victoryOverlay.classList.remove('hidden');
+
+    // Launch confetti 🎉
+    launchConfetti();
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     CONFETTI PARTICLE SYSTEM
+     ───────────────────────────────────────────────────────── */
+  function launchConfetti() {
+    const canvas = DOM.confettiCanvas;
+    const ctx    = canvas.getContext('2d');
+
+    // Size canvas to window
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const PARTICLE_COUNT = 150;
+    const COLORS = ['#00f2fe', '#4facfe', '#a78bfa', '#ec4899', '#00ff88', '#ffaa00', '#ff3366', '#fff'];
+    const particles = [];
+
+    // Create particles
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push({
+        x:       Math.random() * canvas.width,
+        y:       Math.random() * canvas.height - canvas.height, // Start above viewport
+        w:       randInt(4, 10),
+        h:       randInt(6, 14),
+        color:   COLORS[randInt(0, COLORS.length - 1)],
+        speedY:  Math.random() * 3 + 2,
+        speedX:  (Math.random() - 0.5) * 3,
+        spin:    (Math.random() - 0.5) * 0.2,
+        angle:   Math.random() * Math.PI * 2,
+        opacity: 1,
+      });
+    }
+
+    let animFrame;
+    function drawFrame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let aliveCount = 0;
+      for (const p of particles) {
+        p.y     += p.speedY;
+        p.x     += p.speedX;
+        p.angle += p.spin;
+
+        // Fade out near the bottom
+        if (p.y > canvas.height * 0.8) {
+          p.opacity -= 0.015;
+        }
+
+        if (p.opacity <= 0) continue;
+        aliveCount++;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+
+      // Keep animating while particles are alive
+      if (aliveCount > 0) {
+        animFrame = requestAnimationFrame(drawFrame);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    drawFrame();
+
+    // Clean up on window resize
+    window.addEventListener('resize', () => {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }, { once: true });
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     START GAME — resets state and kicks off first question
+     ───────────────────────────────────────────────────────── */
+  function startGame() {
+    // Reset all state
+    state.scores        = [0, 0];
+    state.buzzedPlayer  = null;
+    state.phase         = 'idle';
+    state.questionCount = 0;
+    state.currentAnswer = 0;
+
+    renderScores();
+
+    // Clear any lingering CSS classes
+    DOM.p1Panel.classList.remove('buzzed', 'correct-flash', 'wrong-flash');
+    DOM.p2Panel.classList.remove('buzzed', 'correct-flash', 'wrong-flash');
+    DOM.answerArea.classList.remove('visible');
+
+    // Hide start overlay
+    DOM.startOverlay.classList.add('hidden');
+
+    // Brief countdown feel, then first question
+    setStatus('Get ready…', true);
+    DOM.questionText.textContent = '3';
+    DOM.questionText.classList.remove('question-enter');
+    void DOM.questionText.offsetWidth;
+    DOM.questionText.classList.add('question-enter');
+
+    setTimeout(() => {
+      DOM.questionText.textContent = '2';
+      DOM.questionText.classList.remove('question-enter');
+      void DOM.questionText.offsetWidth;
+      DOM.questionText.classList.add('question-enter');
+    }, 800);
+
+    setTimeout(() => {
+      DOM.questionText.textContent = '1';
+      DOM.questionText.classList.remove('question-enter');
+      void DOM.questionText.offsetWidth;
+      DOM.questionText.classList.add('question-enter');
+    }, 1600);
+
+    setTimeout(() => {
+      DOM.questionText.textContent = 'GO!';
+      DOM.questionText.classList.remove('question-enter');
+      void DOM.questionText.offsetWidth;
+      DOM.questionText.classList.add('question-enter');
+    }, 2400);
+
+    setTimeout(() => {
+      nextQuestion();
+    }, 3000);
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     EVENT LISTENERS
+     ───────────────────────────────────────────────────────── */
+
+  // Start button
+  DOM.startBtn.addEventListener('click', startGame);
+
+  // Close (victory) button
+  DOM.closeBtn.addEventListener('click', () => {
+    window.close();
+    // Fallback: if window.close() is blocked, reload to start screen
+    setTimeout(() => { location.reload(); }, 300);
+  });
+
+  // Submit button click
+  DOM.submitBtn.addEventListener('click', () => {
+    if (state.phase === 'answering') {
+      checkAnswer(false);
+    }
+  });
+
+  // CRITICAL: Keyboard handler — prevent default for Space and Enter
+  document.addEventListener('keydown', (e) => {
+    const key = e.code;
+
+    // ── SPACE = Player 1 buzz / submit ──
+    if (key === 'Space') {
+      e.preventDefault(); // Stop page scrolling
+      e.stopPropagation();
+
+      if (state.phase === 'question') {
+        handleBuzz(1);
+      } else if (state.phase === 'answering' && state.buzzedPlayer === 1) {
+        checkAnswer(false);
+      }
+    }
+
+    // ── ENTER = Player 2 buzz / submit ──
+    if (key === 'Enter' || key === 'NumpadEnter') {
+      e.preventDefault(); // Stop form submission / page scroll
+      e.stopPropagation();
+
+      if (state.phase === 'question') {
+        handleBuzz(2);
+      } else if (state.phase === 'answering' && state.buzzedPlayer === 2) {
+        checkAnswer(false);
+      }
+    }
+  });
+
+  // Prevent Enter from triggering submit button focus-click
+  DOM.answerInput.addEventListener('keydown', (e) => {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  });
+
+  /* ─────────────────────────────────────────────────────────
+     INITIALIZATION
+     ───────────────────────────────────────────────────────── */
+
+  // Set initial timer visual
+  DOM.timerProgress.style.strokeDasharray  = TIMER_CIRCUMF;
+  DOM.timerProgress.style.strokeDashoffset = 0;
+  renderTimer(1);
+
+  // Log to console for devs
+  console.log('%c⚡ Speed Racer Math Quiz loaded!', 'color: #00f2fe; font-size: 14px; font-weight: bold;');
+
+})();
+</script>
+</body>
+</html>

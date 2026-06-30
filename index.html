@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SPARKY'S RETRO ARCADE — A premium two-player game hub featuring Speed Racer Math Quiz and Precision Darts. Challenge your friends in this cyberpunk arcade experience!" />
+  <title>SPARKY'S RETRO ARCADE — 2-Player Game Hub</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Particle background -->
+  <canvas id="particles-canvas" aria-hidden="true"></canvas>
+
+  <div class="arcade-wrapper">
+
+    <!-- ─── Header ─────────────────────────────────────────── -->
+    <header class="arcade-header">
+      <h1 class="arcade-title">SPARKY'S RETRO ARCADE</h1>
+      <p class="arcade-subtitle">Select your challenge &bull; Two players &bull; One winner</p>
+    </header>
+
+    <!-- ─── Session Leaderboard ────────────────────────────── -->
+    <section class="leaderboard" aria-label="Session Leaderboard">
+      <h2 class="leaderboard-title">Session Leaderboard</h2>
+      <div class="scoreboard">
+        <div class="player-score player-score--p1">
+          <span class="player-label">Player 1</span>
+          <span class="score-value" id="score-p1" aria-live="polite">0</span>
+        </div>
+        <div class="vs-divider" aria-hidden="true">VS</div>
+        <div class="player-score player-score--p2">
+          <span class="player-label">Player 2</span>
+          <span class="score-value" id="score-p2" aria-live="polite">0</span>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <button type="button" class="btn-reset" id="btn-reset-scores">
+          ✕ Reset Scores
+        </button>
+      </div>
+    </section>
+
+    <!-- ─── Game Selection ─────────────────────────────────── -->
+    <main class="games-section">
+      <h2 class="section-heading">Choose Your Game</h2>
+      <div class="games-grid">
+
+        <!-- Card 1 — Speed Racer Math Quiz -->
+        <article
+          class="game-card game-card--math"
+          id="card-math-quiz"
+          role="button"
+          tabindex="0"
+          aria-label="Launch Speed Racer Math Quiz"
+        >
+          <div class="card-thumbnail card-thumbnail--math">
+            <div class="icon-math" aria-hidden="true">∑</div>
+          </div>
+          <h3 class="card-title">Speed Racer Math Quiz</h3>
+          <p class="card-description">
+            Race against the clock! Slam the buzzer first, solve the equation, and score the point.
+            Fast reflexes &amp; sharp math skills win this one.
+          </p>
+          <span class="card-badge">⚡ Buzzer Battle</span>
+        </article>
+
+        <!-- Card 2 — Precision Darts -->
+        <article
+          class="game-card game-card--darts"
+          id="card-darts"
+          role="button"
+          tabindex="0"
+          aria-label="Launch Precision Darts"
+        >
+          <div class="card-thumbnail card-thumbnail--darts">
+            <div class="icon-darts" aria-hidden="true"></div>
+          </div>
+          <h3 class="card-title">Precision Darts</h3>
+          <p class="card-description">
+            Steady hands, perfect timing. Hit the bullseye as the reticle sweeps the board.
+            Closer to center means bigger points!
+          </p>
+          <span class="card-badge">🎯 Timing Game</span>
+        </article>
+
+      </div>
+    </main>
+
+    <!-- ─── Footer ─────────────────────────────────────────── -->
+    <footer class="arcade-footer">
+      <p>Made with <span class="heart" aria-label="love">♥</span> for retro gamers</p>
+    </footer>
+
+  </div>
+
+  <!-- ─── Inline JavaScript (IIFE) ─────────────────────────── -->
+  <script>
+  (function () {
+    'use strict';
+
+    /* ── DOM References ─────────────────────────────────────── */
+    const scoreP1El   = document.getElementById('score-p1');
+    const scoreP2El   = document.getElementById('score-p2');
+    const resetBtn    = document.getElementById('btn-reset-scores');
+    const cardMath    = document.getElementById('card-math-quiz');
+    const cardDarts   = document.getElementById('card-darts');
+    const canvas      = document.getElementById('particles-canvas');
+
+    /* ── Popup Helper ───────────────────────────────────────── */
+    function launchGame(url) {
+      const w = 800;
+      const h = 600;
+      const left = Math.round((screen.width - w) / 2);
+      const top  = Math.round((screen.height - h) / 2);
+      const features = [
+        'width=' + w,
+        'height=' + h,
+        'left=' + left,
+        'top=' + top,
+        'toolbar=no',
+        'menubar=no',
+        'scrollbars=no',
+        'resizable=yes',
+        'status=no'
+      ].join(',');
+      window.open(url, '_blank', features);
+    }
+
+    /* ── Card Click & Keyboard Handlers ─────────────────────── */
+    function handleCardActivation(card, url) {
+      card.addEventListener('click', function () { launchGame(url); });
+      card.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          launchGame(url);
+        }
+      });
+    }
+
+    handleCardActivation(cardMath,  'math-quiz.html');
+    handleCardActivation(cardDarts, 'darts.html');
+
+    /* ── Leaderboard Logic ──────────────────────────────────── */
+    function readScores() {
+      return {
+        p1: parseInt(localStorage.getItem('p1Wins'), 10) || 0,
+        p2: parseInt(localStorage.getItem('p2Wins'), 10) || 0
+      };
+    }
+
+    function renderScores(animate) {
+      var scores = readScores();
+      scoreP1El.textContent = scores.p1;
+      scoreP2El.textContent = scores.p2;
+      if (animate) {
+        triggerBump(scoreP1El);
+        triggerBump(scoreP2El);
+      }
+    }
+
+    function triggerBump(el) {
+      el.classList.remove('bump');
+      /* Force reflow to restart animation */
+      void el.offsetWidth;
+      el.classList.add('bump');
+    }
+
+    /* Initial render */
+    renderScores(false);
+
+    /* Listen for storage changes from game popups */
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'p1Wins' || e.key === 'p2Wins') {
+        renderScores(true);
+      }
+    });
+
+    /* Reset button */
+    resetBtn.addEventListener('click', function () {
+      localStorage.removeItem('p1Wins');
+      localStorage.removeItem('p2Wins');
+      renderScores(true);
+    });
+
+    /* ── Particle System ────────────────────────────────────── */
+    (function initParticles() {
+      var ctx = canvas.getContext('2d');
+      var particles = [];
+      var PARTICLE_COUNT = 55;
+      var animId;
+
+      function resize() {
+        canvas.width  = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function createParticle() {
+        var colors = [
+          'rgba(0, 242, 254, ',   /* cyan */
+          'rgba(79, 172, 254, ',  /* magenta */
+          'rgba(0, 255, 136, ',   /* green */
+          'rgba(168, 85, 247, '   /* purple */
+        ];
+        var color = colors[Math.floor(Math.random() * colors.length)];
+        return {
+          x:      Math.random() * canvas.width,
+          y:      Math.random() * canvas.height,
+          radius: Math.random() * 1.8 + 0.4,
+          vx:     (Math.random() - 0.5) * 0.35,
+          vy:     (Math.random() - 0.5) * 0.35,
+          alpha:  Math.random() * 0.4 + 0.1,
+          color:  color,
+          pulse:  Math.random() * Math.PI * 2,
+          pulseSpeed: Math.random() * 0.015 + 0.005
+        };
+      }
+
+      function init() {
+        resize();
+        particles = [];
+        for (var i = 0; i < PARTICLE_COUNT; i++) {
+          particles.push(createParticle());
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.pulse += p.pulseSpeed;
+          var alpha = p.alpha * (0.5 + 0.5 * Math.sin(p.pulse));
+
+          /* Wrap around edges */
+          if (p.x < -10)           p.x = canvas.width + 10;
+          if (p.x > canvas.width + 10)  p.x = -10;
+          if (p.y < -10)           p.y = canvas.height + 10;
+          if (p.y > canvas.height + 10) p.y = -10;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = p.color + alpha + ')';
+          ctx.fill();
+
+          /* Subtle glow */
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius * 3, 0, Math.PI * 2);
+          ctx.fillStyle = p.color + (alpha * 0.15) + ')';
+          ctx.fill();
+        }
+        animId = requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', function () {
+        cancelAnimationFrame(animId);
+        init();
+        draw();
+      });
+
+      init();
+      draw();
+    })();
+
+  })();
+  </script>
+
+</body>
+</html>

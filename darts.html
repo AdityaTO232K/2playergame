@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Precision Darts</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============================================
+     CSS CUSTOM PROPERTIES — THEME TOKENS
+     ============================================ */
+  :root {
+    --bg-dark: #0f0f1a;
+    --bg-panel: rgba(15, 15, 30, 0.65);
+    --border-glow: rgba(0, 242, 254, 0.15);
+    --cyan: #00f2fe;
+    --cyan-dim: #00a5ad;
+    --magenta: #4facfe;
+    --magenta-dim: #3a7fcc;
+    --gold: #ffd700;
+    --white: #e8e8f0;
+    --white-dim: #8888aa;
+    --ring-bull: #ff2266;
+    --ring-inner: #ff6622;
+    --ring-mid: #ffcc00;
+    --ring-outer: #22cc66;
+    --ring-edge: #2266ff;
+    --glass-bg: rgba(20, 20, 45, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --font-heading: 'Orbitron', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+    --board-size: 340px;
+  }
+
+  /* ============================================
+     RESET & BASE
+     ============================================ */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg-dark);
+    font-family: var(--font-body);
+    color: var(--white);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    background:
+      radial-gradient(ellipse at 25% 20%, rgba(0, 242, 254, 0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 75% 80%, rgba(79, 172, 254, 0.04) 0%, transparent 60%),
+      var(--bg-dark);
+  }
+
+  /* ============================================
+     MAIN LAYOUT — 800×600 optimised
+     ============================================ */
+  #game-container {
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  /* ---------- TITLE BAR ---------- */
+  #title-bar {
+    width: 100%; text-align: center;
+    padding: 10px 0 4px;
+    flex-shrink: 0;
+  }
+  #title-bar h1 {
+    font-family: var(--font-heading);
+    font-size: 1.65rem; font-weight: 900;
+    letter-spacing: 6px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 12px rgba(0,242,254,0.35));
+  }
+
+  /* ---------- PLAY AREA ---------- */
+  #play-area {
+    flex: 1; width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    gap: 18px;
+    padding: 0 12px;
+    min-height: 0;
+  }
+
+  /* ---------- GLASS PANELS ---------- */
+  .score-panel {
+    width: 170px;
+    border-radius: 16px;
+    padding: 14px 12px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 8px 32px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px;
+  }
+  .score-panel.p1 { border-color: rgba(0,242,254,0.18); }
+  .score-panel.p2 { border-color: rgba(79,172,254,0.18); }
+
+  .panel-label {
+    font-family: var(--font-heading);
+    font-size: 0.7rem; letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .p1 .panel-label { color: var(--cyan); text-shadow: 0 0 10px rgba(0,242,254,0.5); }
+  .p2 .panel-label { color: var(--magenta); text-shadow: 0 0 10px rgba(79,172,254,0.5); }
+
+  .throw-slots { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+
+  .throw-slot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.85rem; font-weight: 500;
+    transition: all 0.4s ease;
+  }
+  .throw-slot.active {
+    border-color: rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06);
+  }
+  .throw-slot .slot-label { color: var(--white-dim); font-size: 0.75rem; }
+  .throw-slot .slot-score { font-family: var(--font-heading); font-size: 0.95rem; min-width: 28px; text-align: right; }
+
+  .total-row {
+    width: 100%;
+    margin-top: 4px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+  }
+  .p1 .total-row { background: rgba(0,242,254,0.08); border: 1px solid rgba(0,242,254,0.15); }
+  .p2 .total-row { background: rgba(79,172,254,0.08); border: 1px solid rgba(79,172,254,0.15); }
+  .total-row .total-val { font-size: 1.15rem; font-weight: 700; }
+  .p1 .total-val { color: var(--cyan); }
+  .p2 .total-val { color: var(--magenta); }
+
+  /* ---------- BOARD WRAPPER ---------- */
+  #board-wrapper {
+    position: relative;
+    width: var(--board-size); height: var(--board-size);
+    flex-shrink: 0;
+    cursor: crosshair;
+    border-radius: 50%;
+    box-shadow: 0 0 50px rgba(0,242,254,0.08), 0 0 100px rgba(79,172,254,0.05);
+  }
+  #dartboard-canvas {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+  }
+
+  /* ---------- BOTTOM BAR ---------- */
+  #bottom-bar {
+    width: 100%; text-align: center;
+    padding: 8px 0 10px;
+    flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  #current-player-indicator {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    letter-spacing: 3px;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+  #current-player-indicator.p1-turn {
+    color: var(--cyan);
+    text-shadow: 0 0 14px rgba(0,242,254,0.6);
+  }
+  #current-player-indicator.p2-turn {
+    color: var(--magenta);
+    text-shadow: 0 0 14px rgba(79,172,254,0.6);
+  }
+  #throw-info {
+    font-size: 0.8rem; color: var(--white-dim);
+    font-weight: 500; letter-spacing: 1px;
+  }
+  #instructions-hint {
+    font-size: 0.7rem; color: rgba(255,255,255,0.25);
+    letter-spacing: 1px; margin-top: 1px;
+  }
+
+  /* ---------- SCORE POPUP (floating text on throw) ---------- */
+  .score-popup {
+    position: absolute;
+    font-family: var(--font-heading);
+    font-size: 1.4rem; font-weight: 900;
+    pointer-events: none;
+    animation: scoreFloat 1.2s ease-out forwards;
+    z-index: 20;
+    text-shadow: 0 0 14px currentColor;
+  }
+  @keyframes scoreFloat {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    60%  { opacity: 1; transform: translateY(-30px) scale(1.15); }
+    100% { opacity: 0; transform: translateY(-55px) scale(0.8); }
+  }
+
+  /* ---------- DART MARKER ---------- */
+  .dart-marker {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 10;
+    animation: dartLand 0.35s ease-out;
+  }
+  .dart-marker.p1-dart {
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan), 0 0 20px rgba(0,242,254,0.4);
+  }
+  .dart-marker.p2-dart {
+    background: var(--magenta);
+    box-shadow: 0 0 8px var(--magenta), 0 0 20px rgba(79,172,254,0.4);
+  }
+  @keyframes dartLand {
+    0%   { transform: translate(-50%,-50%) scale(3); opacity: 0.3; }
+    50%  { transform: translate(-50%,-50%) scale(0.7); opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  }
+
+  /* ---------- IMPACT RING ANIMATION ---------- */
+  .impact-ring {
+    position: absolute;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 9;
+    animation: impactExpand 0.6s ease-out forwards;
+  }
+  .impact-ring.p1-impact {
+    border: 2px solid var(--cyan);
+    box-shadow: 0 0 12px var(--cyan);
+  }
+  .impact-ring.p2-impact {
+    border: 2px solid var(--magenta);
+    box-shadow: 0 0 12px var(--magenta);
+  }
+  @keyframes impactExpand {
+    0%   { width: 8px; height: 8px; opacity: 1; }
+    100% { width: 60px; height: 60px; opacity: 0; }
+  }
+
+  /* ============================================
+     OVERLAYS — Start & Victory
+     ============================================ */
+  .overlay {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: rgba(8, 8, 20, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 100;
+    transition: opacity 0.5s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .overlay-box {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 34px 44px;
+    text-align: center;
+    box-shadow: 0 12px 60px rgba(0,0,0,0.6);
+    max-width: 420px;
+  }
+
+  .overlay-box h2 {
+    font-family: var(--font-heading);
+    font-size: 1.6rem; font-weight: 900;
+    letter-spacing: 4px;
+    margin-bottom: 14px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .overlay-box p {
+    font-size: 0.95rem; line-height: 1.6;
+    color: var(--white-dim);
+    margin-bottom: 8px;
+  }
+  .overlay-box .key-hint {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    color: var(--white);
+    vertical-align: middle;
+  }
+
+  .btn {
+    display: inline-block;
+    margin-top: 18px;
+    padding: 12px 36px;
+    border: none; border-radius: 12px;
+    font-family: var(--font-heading);
+    font-size: 0.85rem; font-weight: 700;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, var(--cyan), var(--magenta));
+    color: #0a0a18;
+    box-shadow: 0 4px 24px rgba(0,242,254,0.3);
+  }
+  .btn-start:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 32px rgba(0,242,254,0.5);
+  }
+  .btn-close {
+    background: linear-gradient(135deg, #ff2266, #ff6622);
+    color: #fff;
+    box-shadow: 0 4px 24px rgba(255,34,102,0.25);
+  }
+  .btn-close:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 32px rgba(255,34,102,0.45);
+  }
+  .btn-restart {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--white);
+    box-shadow: none;
+    margin-left: 10px;
+  }
+  .btn-restart:hover {
+    background: rgba(255,255,255,0.12);
+    transform: translateY(-2px);
+  }
+
+  /* Victory-specific */
+  #victory-screen .winner-name {
+    font-family: var(--font-heading);
+    font-size: 2rem; font-weight: 900;
+    letter-spacing: 3px;
+    margin: 10px 0 4px;
+    animation: neonPulse 1.5s ease-in-out infinite alternate;
+  }
+  #victory-screen .winner-name.p1-win {
+    color: var(--cyan);
+    text-shadow: 0 0 20px var(--cyan), 0 0 40px rgba(0,242,254,0.4);
+  }
+  #victory-screen .winner-name.p2-win {
+    color: var(--magenta);
+    text-shadow: 0 0 20px var(--magenta), 0 0 40px rgba(79,172,254,0.4);
+  }
+  #victory-screen .winner-name.draw {
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 16px rgba(0,242,254,0.3));
+  }
+  @keyframes neonPulse {
+    from { filter: brightness(1); }
+    to   { filter: brightness(1.25); }
+  }
+
+  #victory-screen .final-scores {
+    display: flex; gap: 28px; justify-content: center;
+    margin: 14px 0 6px; font-size: 0.95rem;
+  }
+  #victory-screen .final-scores span { font-weight: 600; }
+  #victory-screen .final-scores .fs-p1 { color: var(--cyan); }
+  #victory-screen .final-scores .fs-p2 { color: var(--magenta); }
+
+  /* ---------- Result flash overlay on throw ---------- */
+  #result-flash {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none; z-index: 30;
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  #result-flash.show { opacity: 1; }
+  #result-flash .flash-text {
+    font-family: var(--font-heading);
+    font-size: 1.5rem; font-weight: 900;
+    letter-spacing: 3px;
+    padding: 8px 24px;
+    border-radius: 12px;
+    background: rgba(10,10,25,0.85);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  /* Responsive tweaks for very small viewports */
+  @media (max-height: 560px) {
+    :root { --board-size: 280px; }
+    #title-bar { padding: 6px 0 2px; }
+    #title-bar h1 { font-size: 1.3rem; }
+    .score-panel { padding: 10px 8px; width: 150px; }
+    #bottom-bar { padding: 4px 0 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================
+     HTML STRUCTURE
+     ============================================ -->
+<div id="game-container">
+
+  <!-- TITLE -->
+  <div id="title-bar">
+    <h1>⬥ PRECISION DARTS ⬥</h1>
+  </div>
+
+  <!-- PLAY AREA: Left Panel | Board | Right Panel -->
+  <div id="play-area">
+
+    <!-- PLAYER 1 SCORE PANEL -->
+    <div class="score-panel p1" id="panel-p1">
+      <div class="panel-label">Player 1</div>
+      <div class="throw-slots">
+        <div class="throw-slot" id="p1-slot-0"><span class="slot-label">Round 1</span><span class="slot-score" id="p1-score-0">—</span></div>
+        <div class="throw-slot" id="p1-slot-1"><span class="slot-label">Round 2</span><span class="slot-score" id="p1-score-1">—</span></div>
+        <div class="throw-slot" id="p1-slot-2"><span class="slot-label">Round 3</span><span class="slot-score" id="p1-score-2">—</span></div>
+      </div>
+      <div class="total-row"><span>TOTAL</span><span class="total-val" id="p1-total">0</span></div>
+    </div>
+
+    <!-- DARTBOARD -->
+    <div id="board-wrapper">
+      <canvas id="dartboard-canvas"></canvas>
+      <!-- Dart markers & score popups get appended here -->
+      <div id="result-flash"><div class="flash-text" id="flash-text"></div></div>
+    </div>
+
+    <!-- PLAYER 2 SCORE PANEL -->
+    <div class="score-panel p2" id="panel-p2">
+      <div class="panel-label">Player 2</div>
+      <div class="throw-slots">
+        <div class="throw-slot" id="p2-slot-0"><span class="slot-label">Round 1</span><span class="slot-score" id="p2-score-0">—</span></div>
+        <div class="throw-slot" id="p2-slot-1"><span class="slot-label">Round 2</span><span class="slot-score" id="p2-score-1">—</span></div>
+        <div class="throw-slot" id="p2-slot-2"><span class="slot-label">Round 3</span><span class="slot-score" id="p2-score-2">—</span></div>
+      </div>
+      <div class="total-row"><span>TOTAL</span><span class="total-val" id="p2-total">0</span></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div id="bottom-bar">
+    <div id="current-player-indicator" class="p1-turn">PLAYER 1's TURN</div>
+    <div id="throw-info">Throw 1 of 3</div>
+    <div id="instructions-hint">Press SPACE or click the board to throw</div>
+  </div>
+</div>
+
+<!-- START SCREEN OVERLAY -->
+<div class="overlay" id="start-screen">
+  <div class="overlay-box">
+    <h2>PRECISION DARTS</h2>
+    <p>Two players take turns throwing darts at a neon dartboard. Each player gets <strong>3 throws</strong>.</p>
+    <p>A crosshair sweeps across the board — press <span class="key-hint">SPACE</span> or <strong>click the board</strong> to lock your throw!</p>
+    <p style="font-size:0.82rem;color:rgba(255,255,255,0.3);margin-top:6px;">Bullseye 50 · Inner 30 · Middle 20 · Outer 10 · Edge 5</p>
+    <button class="btn btn-start" id="btn-start">START GAME</button>
+  </div>
+</div>
+
+<!-- VICTORY SCREEN OVERLAY -->
+<div class="overlay hidden" id="victory-screen">
+  <div class="overlay-box">
+    <h2 id="victory-title">GAME OVER</h2>
+    <div class="winner-name" id="winner-name"></div>
+    <div class="final-scores">
+      <span class="fs-p1">P1: <span id="final-p1">0</span></span>
+      <span class="fs-p2">P2: <span id="final-p2">0</span></span>
+    </div>
+    <div>
+      <button class="btn btn-close" id="btn-close">Close Game</button>
+      <button class="btn btn-restart" id="btn-play-again">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     GAME LOGIC — wrapped in IIFE
+     ============================================ -->
+<script>
+(function PrecisionDartsGame() {
+  'use strict';
+
+  /* ==========================================
+     1. CONSTANTS & CONFIGURATION
+     ========================================== */
+  const THROWS_PER_PLAYER = 3;       // Each player throws 3 times
+  const PAUSE_AFTER_THROW  = 1500;   // ms pause to show result
+  const BOARD_PADDING      = 8;      // px padding inside canvas
+  const CROSSHAIR_SIZE     = 14;     // half-size of crosshair arms
+
+  // Ring radii as fractions of board radius (outermost = 1.0)
+  const RINGS = [
+    { name: 'Bullseye', frac: 0.10, pts: 50, color: '#ff2266', glowColor: 'rgba(255,34,102,0.6)' },
+    { name: 'Inner',    frac: 0.28, pts: 30, color: '#ff6622', glowColor: 'rgba(255,102,34,0.4)' },
+    { name: 'Middle',   frac: 0.50, pts: 20, color: '#ffcc00', glowColor: 'rgba(255,204,0,0.3)' },
+    { name: 'Outer',    frac: 0.75, pts: 10, color: '#22cc66', glowColor: 'rgba(34,204,102,0.3)' },
+    { name: 'Edge',     frac: 1.00, pts: 5,  color: '#2266ff', glowColor: 'rgba(34,102,255,0.3)' },
+  ];
+
+  // Lissajous curve parameters for crosshair motion
+  const LIS = {
+    freqX: 3.01,   // x frequency (slightly irrational to avoid repeats)
+    freqY: 2.03,   // y frequency
+    phaseX: 0,
+    phaseY: Math.PI / 2,
+    speed: 0.0012   // radians per ms — tune for difficulty
+  };
+
+  /* ==========================================
+     2. GAME STATE OBJECT
+     ========================================== */
+  const state = {
+    phase: 'start',        // 'start' | 'playing' | 'paused' | 'ended'
+    currentPlayer: 1,      // 1 or 2
+    throwIndex: [0, 0],    // [p1ThrowsDone, p2ThrowsDone]
+    scores: [[],[],],      // scores[0] = p1 array, scores[1] = p2 array
+    totals: [0, 0],
+    crosshairX: 0,         // current crosshair position (canvas coords)
+    crosshairY: 0,
+    animTime: 0,           // accumulated time for Lissajous
+    lastFrameTime: 0,      // for delta-time calculation
+    animFrameId: null,     // requestAnimationFrame handle
+    canThrow: false,       // guards against double-throws during pause
+    boardRadius: 0,        // computed on init
+    boardCX: 0,
+    boardCY: 0,
+  };
+
+  /* ==========================================
+     3. DOM REFERENCES
+     ========================================== */
+  const $ = (id) => document.getElementById(id);
+
+  const dom = {
+    container:     $('game-container'),
+    canvas:        $('dartboard-canvas'),
+    boardWrapper:  $('board-wrapper'),
+    startScreen:   $('start-screen'),
+    victoryScreen: $('victory-screen'),
+    btnStart:      $('btn-start'),
+    btnClose:      $('btn-close'),
+    btnPlayAgain:  $('btn-play-again'),
+    playerInd:     $('current-player-indicator'),
+    throwInfo:     $('throw-info'),
+    hint:          $('instructions-hint'),
+    resultFlash:   $('result-flash'),
+    flashText:     $('flash-text'),
+    victoryTitle:  $('victory-title'),
+    winnerName:    $('winner-name'),
+    finalP1:       $('final-p1'),
+    finalP2:       $('final-p2'),
+  };
+
+  // Score slot elements (indexed [playerIdx][throwIdx])
+  const slotEls  = [[],[],];
+  const scoreEls = [[],[],];
+  for (let p = 0; p < 2; p++) {
+    for (let t = 0; t < THROWS_PER_PLAYER; t++) {
+      const tag = p === 0 ? 'p1' : 'p2';
+      slotEls[p][t]  = $(`${tag}-slot-${t}`);
+      scoreEls[p][t] = $(`${tag}-score-${t}`);
+    }
+  }
+  const totalEls = [$('p1-total'), $('p2-total')];
+
+  /** Canvas 2D context */
+  let ctx;
+
+  /* ==========================================
+     4. INIT FUNCTIONS
+     ========================================== */
+
+  /** Set up the canvas resolution and board metrics */
+  function initBoard() {
+    const wrapper = dom.boardWrapper;
+    const size = wrapper.clientWidth;
+    const dpr  = window.devicePixelRatio || 1;
+
+    dom.canvas.width  = size * dpr;
+    dom.canvas.height = size * dpr;
+    dom.canvas.style.width  = size + 'px';
+    dom.canvas.style.height = size + 'px';
+
+    ctx = dom.canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    state.boardRadius = (size / 2) - BOARD_PADDING;
+    state.boardCX = size / 2;
+    state.boardCY = size / 2;
+  }
+
+  /** Draw the static dartboard (rings, lines, labels) */
+  function drawDartboard() {
+    const { boardCX: cx, boardCY: cy, boardRadius: R } = state;
+    ctx.clearRect(0, 0, dom.canvas.width, dom.canvas.height);
+
+    // --- Draw rings from outermost to innermost ---
+    for (let i = RINGS.length - 1; i >= 0; i--) {
+      const ring = RINGS[i];
+      const r = R * ring.frac;
+
+      // Outer glow
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.shadowColor = ring.glowColor;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(0,0,0,0)';
+      ctx.fill();
+      ctx.restore();
+
+      // Filled ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      // Alternate dark fills with subtle tint
+      const alpha = 0.12 + (i % 2) * 0.06;
+      ctx.fillStyle = ring.color.replace(')', `,${alpha})`).replace('rgb', 'rgba');
+      // Convert hex to rgba fill
+      ctx.fillStyle = hexToRGBA(ring.color, alpha);
+      ctx.fill();
+
+      // Ring border
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = ring.color;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.6;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // --- Radial lines for classic dartboard look ---
+    const NUM_LINES = 20;
+    for (let i = 0; i < NUM_LINES; i++) {
+      const angle = (Math.PI * 2 / NUM_LINES) * i;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(angle) * R, cy + Math.sin(angle) * R);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // --- Point labels on rings ---
+    ctx.font = '600 11px Rajdhani, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < RINGS.length; i++) {
+      const ring = RINGS[i];
+      // Place label at the midpoint between this ring and the previous one
+      const prevFrac = i > 0 ? RINGS[i - 1].frac : 0;
+      const midR = R * (prevFrac + ring.frac) / 2;
+      ctx.fillStyle = ring.color;
+      ctx.globalAlpha = 0.75;
+      ctx.fillText(ring.pts + '', cx, cy - midR);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** Helper: hex colour → rgba string */
+  function hexToRGBA(hex, alpha) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  /* ==========================================
+     5. CROSSHAIR ANIMATION (Lissajous curve)
+     ========================================== */
+
+  /** Main animation loop */
+  function animationLoop(timestamp) {
+    if (state.phase === 'start' || state.phase === 'ended') return;
+
+    // Delta time
+    if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+    const dt = timestamp - state.lastFrameTime;
+    state.lastFrameTime = timestamp;
+
+    // Advance parametric time
+    state.animTime += dt * LIS.speed;
+
+    // Compute Lissajous position within board
+    const { boardCX: cx, boardCY: cy, boardRadius: R } = state;
+    const amplitude = R * 0.88; // keep within board
+    state.crosshairX = cx + amplitude * Math.sin(LIS.freqX * state.animTime + LIS.phaseX);
+    state.crosshairY = cy + amplitude * Math.sin(LIS.freqY * state.animTime + LIS.phaseY);
+
+    // Redraw: board + crosshair + existing darts
+    drawDartboard();
+    drawCrosshair(state.crosshairX, state.crosshairY);
+
+    state.animFrameId = requestAnimationFrame(animationLoop);
+  }
+
+  /** Draw the crosshair at (x, y) on canvas */
+  function drawCrosshair(x, y) {
+    const s = CROSSHAIR_SIZE;
+    const playerColor = state.currentPlayer === 1 ? '#00f2fe' : '#4facfe';
+    const glowColor   = state.currentPlayer === 1 ? 'rgba(0,242,254,0.7)' : 'rgba(79,172,254,0.7)';
+
+    ctx.save();
+    ctx.strokeStyle = playerColor;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 12;
+
+    // Horizontal line
+    ctx.beginPath();
+    ctx.moveTo(x - s, y);
+    ctx.lineTo(x + s, y);
+    ctx.stroke();
+
+    // Vertical line
+    ctx.beginPath();
+    ctx.moveTo(x, y - s);
+    ctx.lineTo(x, y + s);
+    ctx.stroke();
+
+    // Centre dot
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = playerColor;
+    ctx.fill();
+
+    // Outer circle
+    ctx.beginPath();
+    ctx.arc(x, y, s - 2, 0, Math.PI * 2);
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.45;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  /* ==========================================
+     6. THROW & SCORING
+     ========================================== */
+
+  /** Calculate score based on distance from board centre */
+  function calculateScore(x, y) {
+    const { boardCX: cx, boardCY: cy, boardRadius: R } = state;
+    const dist = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+    const normDist = dist / R; // 0 = centre, 1 = edge
+
+    // Walk through rings from smallest to largest
+    for (const ring of RINGS) {
+      if (normDist <= ring.frac) return { pts: ring.pts, name: ring.name, dist: normDist };
+    }
+    // Miss — outside board
+    return { pts: 0, name: 'Miss', dist: normDist };
+  }
+
+  /** Execute a dart throw at current crosshair position */
+  function throwDart() {
+    if (!state.canThrow || state.phase !== 'playing') return;
+    state.canThrow = false; // prevent double throw
+
+    const pIdx = state.currentPlayer - 1; // 0-indexed
+    const tIdx = state.throwIndex[pIdx];
+    const x = state.crosshairX;
+    const y = state.crosshairY;
+
+    // Calculate score
+    const result = calculateScore(x, y);
+    state.scores[pIdx].push(result.pts);
+    state.totals[pIdx] += result.pts;
+    state.throwIndex[pIdx] = tIdx + 1;
+
+    // Stop crosshair animation briefly
+    cancelAnimationFrame(state.animFrameId);
+
+    // --- Visual feedback ---
+    placeDartMarker(x, y, pIdx);
+    showImpactRing(x, y, pIdx);
+    showScorePopup(x, y, result.pts, pIdx);
+    updateScoreboard(pIdx, tIdx, result.pts);
+    showResultFlash(result);
+
+    // After pause, proceed
+    setTimeout(() => {
+      hideResultFlash();
+      switchPlayer();
+    }, PAUSE_AFTER_THROW);
+  }
+
+  /** Place a persistent dart marker dot on the board */
+  function placeDartMarker(x, y, pIdx) {
+    const marker = document.createElement('div');
+    marker.className = `dart-marker ${pIdx === 0 ? 'p1-dart' : 'p2-dart'}`;
+    marker.style.left = x + 'px';
+    marker.style.top  = y + 'px';
+    dom.boardWrapper.appendChild(marker);
+  }
+
+  /** Show expanding impact ring animation */
+  function showImpactRing(x, y, pIdx) {
+    const ring = document.createElement('div');
+    ring.className = `impact-ring ${pIdx === 0 ? 'p1-impact' : 'p2-impact'}`;
+    ring.style.left = x + 'px';
+    ring.style.top  = y + 'px';
+    dom.boardWrapper.appendChild(ring);
+    // Remove after animation completes
+    ring.addEventListener('animationend', () => ring.remove());
+  }
+
+  /** Show floating score text above the throw point */
+  function showScorePopup(x, y, pts, pIdx) {
+    const popup = document.createElement('div');
+    popup.className = 'score-popup';
+    popup.textContent = pts > 0 ? `+${pts}` : 'MISS';
+    popup.style.left = x + 'px';
+    popup.style.top  = (y - 20) + 'px';
+    popup.style.color = pIdx === 0 ? '#00f2fe' : '#4facfe';
+    if (pts === 0) popup.style.color = '#ff4466';
+    if (pts === 50) popup.style.color = '#ffd700';
+    dom.boardWrapper.appendChild(popup);
+    popup.addEventListener('animationend', () => popup.remove());
+  }
+
+  /** Flash result name in centre of board */
+  function showResultFlash(result) {
+    const colors = { Bullseye: '#ffd700', Inner: '#ff6622', Middle: '#ffcc00', Outer: '#22cc66', Edge: '#2266ff', Miss: '#ff4466' };
+    dom.flashText.textContent = `${result.name.toUpperCase()}! ${result.pts > 0 ? result.pts + 'pts' : ''}`;
+    dom.flashText.style.color = colors[result.name] || '#fff';
+    dom.flashText.style.textShadow = `0 0 16px ${colors[result.name] || '#fff'}`;
+    dom.resultFlash.classList.add('show');
+  }
+  function hideResultFlash() {
+    dom.resultFlash.classList.remove('show');
+  }
+
+  /** Update the scoreboard panel for a player */
+  function updateScoreboard(pIdx, throwIdx, pts) {
+    // Set the score in the slot
+    scoreEls[pIdx][throwIdx].textContent = pts;
+    slotEls[pIdx][throwIdx].classList.remove('active');
+
+    // Update total
+    totalEls[pIdx].textContent = state.totals[pIdx];
+
+    // Animate the slot briefly
+    scoreEls[pIdx][throwIdx].style.color = pts === 50 ? '#ffd700' : pts === 0 ? '#ff4466' : '#fff';
+  }
+
+  /* ==========================================
+     7. TURN MANAGEMENT
+     ========================================== */
+
+  /** Switch to next player or end game */
+  function switchPlayer() {
+    const p1Done = state.throwIndex[0] >= THROWS_PER_PLAYER;
+    const p2Done = state.throwIndex[1] >= THROWS_PER_PLAYER;
+
+    // Check if game is over
+    if (p1Done && p2Done) {
+      endGame();
+      return;
+    }
+
+    // Alternate: after p1 throws, p2 goes, then back, etc.
+    if (state.currentPlayer === 1) {
+      state.currentPlayer = 2;
+    } else {
+      state.currentPlayer = 1;
+    }
+
+    // But if current player is already done, switch again
+    const cpIdx = state.currentPlayer - 1;
+    if (state.throwIndex[cpIdx] >= THROWS_PER_PLAYER) {
+      state.currentPlayer = state.currentPlayer === 1 ? 2 : 1;
+    }
+
+    updateTurnUI();
+
+    // Resume crosshair animation
+    state.canThrow = true;
+    state.lastFrameTime = 0;
+    state.animFrameId = requestAnimationFrame(animationLoop);
+  }
+
+  /** Update bottom bar & slot highlights */
+  function updateTurnUI() {
+    const cp  = state.currentPlayer;
+    const idx = cp - 1;
+    const throwNum = state.throwIndex[idx] + 1;
+
+    dom.playerInd.textContent = `PLAYER ${cp}'s TURN`;
+    dom.playerInd.className = cp === 1 ? 'p1-turn' : 'p2-turn';
+    dom.throwInfo.textContent = `Throw ${throwNum} of ${THROWS_PER_PLAYER}`;
+
+    // Highlight active throw slot
+    for (let p = 0; p < 2; p++) {
+      for (let t = 0; t < THROWS_PER_PLAYER; t++) {
+        slotEls[p][t].classList.remove('active');
+      }
+    }
+    if (state.throwIndex[idx] < THROWS_PER_PLAYER) {
+      slotEls[idx][state.throwIndex[idx]].classList.add('active');
+    }
+  }
+
+  /* ==========================================
+     8. END GAME & LEADERBOARD
+     ========================================== */
+
+  /** End the game — determine winner, save to localStorage, show victory */
+  function endGame() {
+    state.phase = 'ended';
+    cancelAnimationFrame(state.animFrameId);
+
+    const t1 = state.totals[0];
+    const t2 = state.totals[1];
+
+    dom.finalP1.textContent = t1;
+    dom.finalP2.textContent = t2;
+
+    if (t1 > t2) {
+      dom.victoryTitle.textContent = 'VICTORY!';
+      dom.winnerName.textContent = 'PLAYER 1 WINS';
+      dom.winnerName.className = 'winner-name p1-win';
+      // Save to leaderboard
+      incrementWins('p1Wins');
+    } else if (t2 > t1) {
+      dom.victoryTitle.textContent = 'VICTORY!';
+      dom.winnerName.textContent = 'PLAYER 2 WINS';
+      dom.winnerName.className = 'winner-name p2-win';
+      incrementWins('p2Wins');
+    } else {
+      // Tie — no leaderboard update
+      dom.victoryTitle.textContent = 'DRAW!';
+      dom.winnerName.textContent = "IT'S A TIE";
+      dom.winnerName.className = 'winner-name draw';
+    }
+
+    // Show victory overlay
+    dom.victoryScreen.classList.remove('hidden');
+  }
+
+  /** Increment win count in localStorage */
+  function incrementWins(key) {
+    try {
+      const current = parseInt(localStorage.getItem(key) || '0', 10);
+      localStorage.setItem(key, current + 1);
+    } catch (e) {
+      // localStorage may be unavailable — silently ignore
+    }
+  }
+
+  /* ==========================================
+     9. GAME RESET / RESTART
+     ========================================== */
+
+  function resetGame() {
+    // Clear state
+    state.phase = 'start';
+    state.currentPlayer = 1;
+    state.throwIndex = [0, 0];
+    state.scores = [[], []];
+    state.totals = [0, 0];
+    state.animTime = 0;
+    state.lastFrameTime = 0;
+    state.canThrow = false;
+    cancelAnimationFrame(state.animFrameId);
+
+    // Clear UI
+    for (let p = 0; p < 2; p++) {
+      for (let t = 0; t < THROWS_PER_PLAYER; t++) {
+        scoreEls[p][t].textContent = '—';
+        scoreEls[p][t].style.color = '';
+        slotEls[p][t].classList.remove('active');
+      }
+      totalEls[p].textContent = '0';
+    }
+
+    // Remove dart markers & impact rings
+    dom.boardWrapper.querySelectorAll('.dart-marker, .impact-ring, .score-popup').forEach(el => el.remove());
+
+    // Reset bottom bar
+    updateTurnUI();
+
+    // Hide victory, show start
+    dom.victoryScreen.classList.add('hidden');
+    hideResultFlash();
+
+    // Redraw board cleanly
+    drawDartboard();
+  }
+
+  /** Start a new game (from start screen or play again) */
+  function startGame() {
+    state.phase = 'playing';
+    state.canThrow = true;
+    dom.startScreen.classList.add('hidden');
+    dom.victoryScreen.classList.add('hidden');
+    updateTurnUI();
+
+    // Start crosshair animation
+    state.lastFrameTime = 0;
+    state.animFrameId = requestAnimationFrame(animationLoop);
+  }
+
+  /* ==========================================
+     10. EVENT LISTENERS
+     ========================================== */
+
+  // --- Start button ---
+  dom.btnStart.addEventListener('click', () => {
+    startGame();
+  });
+
+  // --- Close game button ---
+  dom.btnClose.addEventListener('click', () => {
+    try { window.close(); } catch (e) { /* fallback: do nothing */ }
+  });
+
+  // --- Play again button ---
+  dom.btnPlayAgain.addEventListener('click', () => {
+    resetGame();
+    startGame();
+  });
+
+  // --- Spacebar throw (CRITICAL: preventDefault to stop scrolling) ---
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();  // CRITICAL: prevent page scroll
+      e.stopPropagation();
+
+      if (state.phase === 'start') {
+        startGame();
+        return;
+      }
+      throwDart();
+    }
+  });
+
+  // --- Click on dartboard to throw ---
+  dom.boardWrapper.addEventListener('click', (e) => {
+    if (state.phase === 'start') {
+      startGame();
+      return;
+    }
+    throwDart();
+  });
+
+  // --- Handle window resize ---
+  window.addEventListener('resize', () => {
+    initBoard();
+    drawDartboard();
+  });
+
+  /* ==========================================
+     11. BOOTSTRAP — run on load
+     ========================================== */
+  initBoard();
+  drawDartboard();
+
+})(); // End IIFE
+</script>
+</body>
+</html>
